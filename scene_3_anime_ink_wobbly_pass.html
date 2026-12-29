@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Scene 3 — Anime Ink Wobbly Pass</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ink: #0f172a;
+      --paper: #ffffff;
+      --crimson: #dc2626;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background-color: var(--paper);
+      color: var(--ink);
+      font-family: 'Inter', sans-serif;
+      background-image:
+        radial-gradient(rgba(15, 23, 42, 0.14) 1px, transparent 1px),
+        linear-gradient(to right, rgba(15, 23, 42, 0.035) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(15, 23, 42, 0.035) 1px, transparent 1px);
+      background-size: 14px 14px, 28px 28px, 28px 28px;
+      overflow-x: hidden;
+    }
+
+    .font-sketch {
+      font-family: 'Caveat', cursive;
+    }
+
+    .manga-panel {
+      background: #ffffff;
+      border: 3px solid var(--ink);
+      border-radius: 24px;
+      box-shadow: 0 12px 0 rgba(15, 23, 42, 0.12);
+    }
+
+    /* Camera punch-in and anime impact shake */
+    #camera-rig {
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-origin: center 65%;
+    }
+
+    #camera-rig.punch-in {
+      transform: scale(1.08) translateY(-6px);
+    }
+
+    @keyframes impactShake {
+      0%   { transform: scale(1.08) translate(0px, -6px); }
+      20%  { transform: scale(1.11) translate(-7px, 3px); }
+      45%  { transform: scale(1.1) translate(7px, -4px); }
+      70%  { transform: scale(1.09) translate(-4px, 2px); }
+      100% { transform: scale(1.08) translate(0px, -6px); }
+    }
+
+    #camera-rig.impact-shake {
+      animation: impactShake 0.34s ease-out;
+    }
+
+    /* Speed-lines overlay (no trajectory lines) */
+    .speed-lines {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.22s ease;
+      z-index: 5;
+      background:
+        repeating-conic-gradient(
+          from 0deg at 50% 52%,
+          rgba(15, 23, 42, 0.14) 0deg 1.1deg,
+          transparent 1.1deg 7.5deg
+        );
+      -webkit-mask-image: radial-gradient(circle at 50% 52%, transparent 34%, #000 72%);
+      mask-image: radial-gradient(circle at 50% 52%, transparent 34%, #000 72%);
+    }
+
+    .speed-lines.active {
+      opacity: 1;
+    }
+
+    /* Impact flash for red callout */
+    @keyframes flashBurst {
+      0%   { opacity: 0.85; transform: scale(0.75); }
+      100% { opacity: 0; transform: scale(1.25); }
+    }
+
+    .impact-flash {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      z-index: 15;
+      background: radial-gradient(circle at 50% 42%, rgba(220, 38, 38, 0.22), rgba(255, 255, 255, 0) 68%);
+    }
+
+    .impact-flash.trigger {
+      animation: flashBurst 0.42s ease-out forwards;
+    }
+
+    /* Character slots & swap order (labels stay bound to characters) */
+    .char-slot {
+      transition: transform 0.25s ease;
+      transform-origin: bottom center;
+      position: relative;
+      z-index: 10;
+    }
+
+    .order-1 { order: 1; }
+    .order-2 { order: 2; }
+    .order-3 { order: 3; }
+
+    /* Single clean pair of arms per stickman; only Абдулатиф crosses arms */
+    .arms-crossed {
+      display: none;
+    }
+
+    .arms-open {
+      display: block;
+    }
+
+    .is-crossed .arms-open {
+      display: none;
+    }
+
+    .is-crossed .arms-crossed {
+      display: block;
+    }
+
+    .is-crossed .head-tilt {
+      transform-box: fill-box;
+      transform-origin: center;
+      transform: rotate(10deg);
+      transition: transform 0.22s ease;
+    }
+
+    /* Eyebrow motion strictly on Абдулатиф */
+    .abdulatif-brow {
+      transform-box: fill-box;
+      transform-origin: center;
+      transition: transform 0.18s ease;
+    }
+
+    .is-brow-shift .abdulatif-brow {
+      transform: translateY(4px) rotate(9deg);
+    }
+
+    /* Speech & manga callout bubbles */
+    .bubble {
+      opacity: 0;
+      transform: translateY(10px) scale(0.88);
+      transition: opacity 0.2s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+      background: #ffffff;
+      border: 2.5px solid var(--ink);
+      border-radius: 16px;
+      padding: 4px 12px;
+      position: relative;
+      z-index: 25;
+      box-shadow: 4px 4px 0 rgba(15, 23, 42, 0.18);
+    }
+
+    .bubble::after {
+      content: '';
+      position: absolute;
+      bottom: -9px;
+      left: 50%;
+      transform: translateX(-50%);
+      border-width: 9px 7px 0 7px;
+      border-style: solid;
+      border-color: var(--ink) transparent transparent transparent;
+    }
+
+    .bubble::before {
+      content: '';
+      position: absolute;
+      bottom: -5.5px;
+      left: 50%;
+      transform: translateX(-50%);
+      border-width: 6.5px 5.5px 0 5.5px;
+      border-style: solid;
+      border-color: #ffffff transparent transparent transparent;
+      z-index: 1;
+    }
+
+    .bubble.show {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    .bubble.manga-red {
+      color: var(--crimson);
+      border-color: var(--crimson);
+      background: #fff5f5;
+      box-shadow: 4px 4px 0 rgba(220, 38, 38, 0.25);
+      font-weight: 800;
+    }
+
+    .bubble.manga-red::after {
+      border-top-color: var(--crimson);
+    }
+
+    /* Wobbly / uncertain pass motion (no trajectory lines) */
+    @keyframes wobblyPass {
+      0%   { left: 83%; top: 52%; transform: translate(-50%, -50%) rotate(0deg) scale(0.95); opacity: 1; }
+      24%  { left: 68%; top: 26%; transform: translate(-50%, -50%) rotate(-190deg) scale(1.12); opacity: 1; }
+      52%  { left: 52%; top: 58%; transform: translate(-50%, -50%) rotate(-360deg) scale(0.86); opacity: 1; }
+      78%  { left: 34%; top: 24%; transform: translate(-50%, -50%) rotate(-560deg) scale(1.14); opacity: 1; }
+      100% { left: 22%; top: 48%; transform: translate(-50%, -50%) rotate(-700deg) scale(0.92); opacity: 0.92; }
+    }
+
+    .ball-wobbly {
+      animation: wobblyPass 1.15s ease-in-out forwards;
+    }
+
+    #scene-stage {
+      overflow: hidden;
+      min-height: 325px;
+    }
+  </style>
+</head>
+<body class="p-3 sm:p-6 flex flex-col items-center justify-center">
+  <main class="w-full max-w-3xl manga-panel p-4 sm:p-6 flex flex-col gap-4 relative">
+    <!-- Optional local MP4 / audio sync element -->
+    <video id="scene-media" playsinline preload="auto" class="hidden"></video>
+
+    <!-- Header & Clock -->
+    <header class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-slate-900 pb-3">
+      <div class="flex items-center gap-2.5">
+        <span class="px-3 py-1 rounded-full border-2 border-slate-900 text-xs sm:text-sm font-extrabold bg-white tracking-wide">
+          Sahna 3 • Anime Ink • 3.2s
+        </span>
+        <span id="cue-label" class="font-sketch text-xl sm:text-2xl font-bold text-slate-800">
+          Wobbly pass
+        </span>
+      </div>
+      <div id="clock-readout" class="font-mono text-sm sm:text-base font-semibold text-slate-700">
+        0.0s / 3.2s
+      </div>
+    </header>
+
+    <!-- Scrubber -->
+    <div class="flex flex-col gap-1">
+      <input
+        id="scrubber"
+        type="range"
+        min="0"
+        max="3.2"
+        step="0.05"
+        value="0"
+        aria-label="Scene 3 timeline scrubber"
+        class="w-full accent-slate-900 cursor-pointer"
+      />
+      <div class="flex justify-between text-[11px] font-mono text-slate-500">
+        <span>0.0s Wobbly pass</span>
+        <span>1.2s вы точно не связующий</span>
+        <span>2.0s пффффф</span>
+      </div>
+    </div>
+
+    <!-- Manga Stage -->
+    <section id="scene-stage" class="relative flex-1 flex flex-col justify-end pt-9 pb-2">
+      <div id="speed-lines" class="speed-lines" aria-hidden="true"></div>
+      <div id="impact-flash" class="impact-flash" aria-hidden="true"></div>
+
+      <div id="camera-rig" class="relative w-full flex-1 flex flex-col justify-end">
+        <!-- Volleyball -->
+        <div id="volleyball" class="hidden absolute z-20 pointer-events-none" style="left: 83%; top: 52%;">
+          <svg viewBox="0 0 44 44" class="w-10 h-10" stroke="#0f172a" stroke-width="2.6" fill="#ffffff">
+            <circle cx="22" cy="22" r="19" />
+            <path d="M22 3 C26 14, 26 30, 22 41" fill="none" />
+            <path d="M5 14 C16 18, 28 18, 39 14" fill="none" />
+            <path d="M5 30 C16 26, 28 26, 39 30" fill="none" />
+          </svg>
+        </div>
+
+        <!-- 3 Character Slots (swapped order keeps labels attached) -->
+        <div id="slots-row" class="w-full grid grid-cols-3 gap-2 sm:gap-5 items-end">
+          <!-- Асад (curly ink hair, static eyebrows) -->
+          <div id="slot-asad" class="char-slot order-1 flex flex-col items-center">
+            <div id="bubble-asad" class="bubble font-sketch text-xl sm:text-2xl font-bold mb-3 whitespace-nowrap">
+              ?
+            </div>
+            <svg viewBox="0 0 110 135" class="w-24 sm:w-32 h-28 sm:h-36" stroke="#0f172a" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round">
+              <g class="head-tilt">
+                <path d="M40 20 C36 12, 46 6, 50 13 C53 6, 63 6, 64 14 C70 8, 77 15, 71 22" stroke-width="2.8" fill="#ffffff" />
+                <circle cx="46" cy="14" r="4.2" fill="#ffffff" stroke-width="2.5" />
+                <circle cx="55" cy="11" r="4.8" fill="#ffffff" stroke-width="2.5" />
+                <circle cx="64" cy="14" r="4.2" fill="#ffffff" stroke-width="2.5" />
+                <circle cx="55" cy="28" r="13" fill="#ffffff" />
+                <circle cx="50" cy="26" r="1.9" fill="#0f172a" />
+                <circle cx="60" cy="26" r="1.9" fill="#0f172a" />
+                <path d="M48 32 Q55 39 62 32 Z" fill="#ffffff" stroke-width="2.2" />
+              </g>
+              <line x1="55" y1="41" x2="55" y2="82" />
+              <g class="arms-open">
+                <path d="M55 54 L29 45" />
+                <path d="M55 54 L83 37" />
+              </g>
+              <g class="arms-crossed">
+                <path d="M55 54 L39 64 L68 62" />
+                <path d="M55 54 L71 64 L42 62" />
+              </g>
+              <path d="M55 82 L38 118 M55 82 L72 118" />
+            </svg>
+            <span class="font-sketch text-xl sm:text-2xl font-bold mt-1">Асад</span>
+          </div>
+
+          <!-- Шахзода (ponytail, static eyebrows) -->
+          <div id="slot-shahzoda" class="char-slot order-2 flex flex-col items-center">
+            <div id="bubble-shahzoda" class="bubble font-sketch text-lg sm:text-2xl font-bold mb-3 whitespace-nowrap">
+              вы точно не связующий
+            </div>
+            <svg viewBox="0 0 110 135" class="w-24 sm:w-32 h-28 sm:h-36" stroke="#0f172a" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round">
+              <g class="head-tilt">
+                <path d="M67 22 Q86 15 87 34 Q87 45 78 51" stroke-width="3.1" />
+                <circle cx="55" cy="28" r="13" fill="#ffffff" />
+                <circle cx="51" cy="26" r="1.8" fill="#0f172a" />
+                <circle cx="59" cy="26" r="1.8" fill="#0f172a" />
+                <path d="M51 32 Q55 36 59 32" stroke-width="2.2" />
+              </g>
+              <line x1="55" y1="41" x2="55" y2="82" />
+              <g class="arms-open">
+                <path d="M55 54 L29 40" />
+                <path d="M55 54 L81 44" />
+              </g>
+              <g class="arms-crossed">
+                <path d="M55 54 L39 64 L68 62" />
+                <path d="M55 54 L71 64 L42 62" />
+              </g>
+              <path d="M55 82 L38 118 M55 82 L72 118" />
+            </svg>
+            <span class="font-sketch text-xl sm:text-2xl font-bold mt-1">Шахзода</span>
+          </div>
+
+          <!-- Абдулатиф (ONLY character with eyebrow motion & crossed-arms reaction) -->
+          <div id="slot-abdulatif" class="char-slot order-3 flex flex-col items-center">
+            <div id="bubble-abdulatif" class="bubble font-sketch text-xl sm:text-2xl font-bold mb-3 whitespace-nowrap">
+              пффффф
+            </div>
+            <svg viewBox="0 0 110 135" class="w-24 sm:w-32 h-28 sm:h-36" stroke="#0f172a" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round">
+              <g class="head-tilt">
+                <circle cx="55" cy="28" r="13" fill="#ffffff" />
+                <circle cx="51" cy="26" r="1.8" fill="#0f172a" />
+                <circle cx="59" cy="26" r="1.8" fill="#0f172a" />
+                <path class="abdulatif-brow" d="M45 19 L53 24 M65 19 L57 24" stroke-width="3" />
+                <path d="M51 32 Q55 36 59 32" stroke-width="2.2" />
+              </g>
+              <line x1="55" y1="41" x2="55" y2="82" />
+              <g class="arms-open">
+                <path d="M55 54 L29 43" />
+                <path d="M55 54 L81 43" />
+              </g>
+              <g class="arms-crossed">
+                <path d="M55 54 L39 64 L68 62" />
+                <path d="M55 54 L71 64 L42 62" />
+              </g>
+              <path d="M55 82 L38 118 M55 82 L72 118" />
+            </svg>
+            <span class="font-sketch text-xl sm:text-2xl font-bold mt-1">Абдулатиф</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Controls -->
+    <footer class="flex flex-wrap items-center justify-center gap-2 border-t-2 border-slate-900 pt-3">
+      <button id="btn-play" type="button" class="px-4 py-2 rounded-xl border-2 border-slate-900 bg-slate-900 text-white font-semibold text-sm hover:bg-slate-800 transition">
+        Play
+      </button>
+      <button id="btn-replay" type="button" class="px-4 py-2 rounded-xl border-2 border-slate-900 bg-white text-slate-900 font-semibold text-sm hover:bg-slate-100 transition">
+        Replay
+      </button>
+      <label class="px-3.5 py-2 rounded-xl border-2 border-slate-900 bg-white text-slate-900 font-semibold text-sm hover:bg-slate-100 transition cursor-pointer">
+        Load MP4 / Audio
+        <input id="input-media" type="file" accept="video/*,audio/*" class="hidden" />
+      </label>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      const DURATION = 3.2;
+      const mediaEl = document.getElementById('scene-media');
+      const btnPlay = document.getElementById('btn-play');
+      const btnReplay = document.getElementById('btn-replay');
+      const inputMedia = document.getElementById('input-media');
+      const scrubber = document.getElementById('scrubber');
+      const clockReadout = document.getElementById('clock-readout');
+      const cueLabel = document.getElementById('cue-label');
+
+      const cameraRig = document.getElementById('camera-rig');
+      const speedLines = document.getElementById('speed-lines');
+      const impactFlash = document.getElementById('impact-flash');
+      const volleyball = document.getElementById('volleyball');
+
+      const slotAbdulatif = document.getElementById('slot-abdulatif');
+      const bubbleShahzoda = document.getElementById('bubble-shahzoda');
+      const bubbleAbdulatif = document.getElementById('bubble-abdulatif');
+
+      let currentTime = 0;
+      let isPlaying = false;
+      let useMediaClock = false;
+      let rafId = null;
+      let lastTs = null;
+      let ballStarted = false;
+      let impactFired = false;
+
+      function resetScene() {
+        ballStarted = false;
+        impactFired = false;
+        cameraRig.classList.remove('punch-in', 'impact-shake');
+        speedLines.classList.remove('active');
+        impactFlash.classList.remove('trigger');
+        volleyball.classList.add('hidden');
+        volleyball.classList.remove('ball-wobbly');
+        bubbleShahzoda.classList.remove('show', 'manga-red');
+        bubbleAbdulatif.classList.remove('show');
+        slotAbdulatif.classList.remove('is-crossed', 'is-brow-shift');
+        cueLabel.textContent = 'Wobbly pass';
+      }
+
+      function applyTime(t) {
+        const clamped = Math.max(0, Math.min(DURATION, t));
+        clockReadout.textContent = `${clamped.toFixed(1)}s / 3.2s`;
+        scrubber.value = clamped.toFixed(2);
+
+        if (clamped < 1.2) {
+          cueLabel.textContent = 'Wobbly pass';
+          cameraRig.classList.remove('punch-in', 'impact-shake');
+          speedLines.classList.remove('active');
+          slotAbdulatif.classList.remove('is-crossed', 'is-brow-shift');
+          bubbleShahzoda.classList.remove('show', 'manga-red');
+          bubbleAbdulatif.classList.remove('show');
+
+          volleyball.classList.remove('hidden');
+          if (!ballStarted) {
+            ballStarted = true;
+            volleyball.classList.remove('ball-wobbly');
+            void volleyball.offsetWidth;
+            volleyball.classList.add('ball-wobbly');
+          }
+        } else if (clamped < 2.0) {
+          cueLabel.textContent = 'вы точно не связующий';
+          volleyball.classList.add('hidden');
+          cameraRig.classList.add('punch-in');
+          speedLines.classList.add('active');
+          slotAbdulatif.classList.remove('is-crossed', 'is-brow-shift');
+          bubbleAbdulatif.classList.remove('show');
+
+          bubbleShahzoda.textContent = 'вы точно не связующий';
+          bubbleShahzoda.classList.add('show', 'manga-red');
+
+          if (!impactFired) {
+            impactFired = true;
+            impactFlash.classList.remove('trigger');
+            void impactFlash.offsetWidth;
+            impactFlash.classList.add('trigger');
+            cameraRig.classList.remove('impact-shake');
+            void cameraRig.offsetWidth;
+            cameraRig.classList.add('impact-shake');
+          }
+        } else {
+          cueLabel.textContent = 'пффффф';
+          volleyball.classList.add('hidden');
+          cameraRig.classList.add('punch-in');
+          speedLines.classList.add('active');
+
+          bubbleShahzoda.textContent = 'вы точно не связующий';
+          bubbleShahzoda.classList.add('show', 'manga-red');
+
+          slotAbdulatif.classList.add('is-crossed', 'is-brow-shift');
+          bubbleAbdulatif.textContent = 'пффффф';
+          bubbleAbdulatif.classList.add('show');
+        }
+      }
+
+      function tick(ts) {
+        if (!isPlaying) return;
+        if (lastTs === null) lastTs = ts;
+        const dt = (ts - lastTs) / 1000;
+        lastTs = ts;
+
+        if (useMediaClock && !mediaEl.paused && !mediaEl.ended) {
+          currentTime = Math.min(DURATION, mediaEl.currentTime);
+        } else {
+          currentTime += dt;
+        }
+
+        if (currentTime >= DURATION) {
+          currentTime = DURATION;
+          applyTime(currentTime);
+          isPlaying = false;
+          btnPlay.textContent = 'Play';
+          if (!mediaEl.paused) mediaEl.pause();
+          return;
+        }
+
+        applyTime(currentTime);
+        rafId = requestAnimationFrame(tick);
+      }
+
+      function startPlayback(fromStart) {
+        if (fromStart) {
+          currentTime = 0;
+          resetScene();
+          if (mediaEl.readyState >= 1) {
+            try { mediaEl.currentTime = 0; } catch (_e) {}
+          }
+        }
+        isPlaying = true;
+        lastTs = null;
+        btnPlay.textContent = 'Pause';
+        if (useMediaClock) {
+          mediaEl.play().catch(() => {
+            useMediaClock = false;
+          });
+        }
+        cancelAnimationFrame(rafId);
+        rafId = requestAnimationFrame(tick);
+      }
+
+      function pausePlayback() {
+        isPlaying = false;
+        btnPlay.textContent = 'Play';
+        cancelAnimationFrame(rafId);
+        if (!mediaEl.paused) mediaEl.pause();
+      }
+
+      btnPlay.addEventListener('click', () => {
+        if (isPlaying) pausePlayback();
+        else startPlayback(currentTime >= DURATION);
+      });
+
+      btnReplay.addEventListener('click', () => startPlayback(true));
+
+      scrubber.addEventListener('input', (e) => {
+        pausePlayback();
+        currentTime = parseFloat(e.target.value) || 0;
+        resetScene();
+        applyTime(currentTime);
+        if (mediaEl.readyState >= 1) {
+          try { mediaEl.currentTime = Math.min(currentTime, mediaEl.duration || currentTime); } catch (_e) {}
+        }
+      });
+
+      inputMedia.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const url = URL.createObjectURL(file);
+        mediaEl.src = url;
+        mediaEl.load();
+        useMediaClock = true;
+        startPlayback(true);
+      });
+
+      applyTime(0);
+    })();
+  </script>
+</body>
+</html>

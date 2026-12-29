@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Scene 1 — 11.0s Sketchbook Intro</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ink: #111827;
+      --paper: #ffffff;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background-color: var(--paper);
+      color: var(--ink);
+      font-family: 'Inter', sans-serif;
+      background-image:
+        linear-gradient(to right, rgba(17, 24, 39, 0.045) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(17, 24, 39, 0.045) 1px, transparent 1px);
+      background-size: 24px 24px;
+      overflow-x: hidden;
+    }
+
+    .font-sketch {
+      font-family: 'Caveat', cursive;
+    }
+
+    .sketch-card {
+      background: #ffffff;
+      border: 2.5px solid var(--ink);
+      border-radius: 24px;
+      box-shadow: 0 10px 0 rgba(17, 24, 39, 0.08);
+    }
+
+    .char-slot {
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+      transform-origin: bottom center;
+      position: relative;
+    }
+
+    .char-hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(0.85) translateY(10px);
+    }
+
+    .char-visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: scale(1) translateY(0);
+    }
+
+    @keyframes zoomPop {
+      0%   { transform: scale(1) translateY(0); }
+      35%  { transform: scale(1.24) translateY(-10px); }
+      70%  { transform: scale(1.12) translateY(-5px); }
+      100% { transform: scale(1) translateY(0); }
+    }
+
+    .is-zooming {
+      animation: zoomPop 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Pulsed/choppy stutter zoom for Асад at 5.5s, 8.0s, 10.3s */
+    @keyframes stutterZoom {
+      0%   { transform: scale(1); }
+      18%  { transform: scale(1.26) translateY(-8px); }
+      32%  { transform: scale(1.03) translateY(-1px); }
+      54%  { transform: scale(1.32) translateY(-12px); }
+      70%  { transform: scale(1.06) translateY(-2px); }
+      86%  { transform: scale(1.22) translateY(-6px); }
+      100% { transform: scale(1) translateY(0); }
+    }
+
+    .is-stutter {
+      animation: stutterZoom 0.68s steps(1, end);
+    }
+
+    /* Eyebrow motion strictly on Абдулатиф */
+    .abdulatif-brow {
+      transform-box: fill-box;
+      transform-origin: center;
+      transition: transform 0.18s ease;
+    }
+
+    .is-brow-active .abdulatif-brow {
+      transform: translateY(3px) rotate(6deg);
+    }
+
+    /* Speech bubbles above heads */
+    .bubble {
+      opacity: 0;
+      transform: translateY(8px) scale(0.92);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      background: #ffffff;
+      border: 2.2px solid var(--ink);
+      border-radius: 16px;
+      padding: 4px 12px;
+      position: relative;
+      z-index: 20;
+      box-shadow: 0 4px 0 rgba(17, 24, 39, 0.08);
+    }
+
+    .bubble::after {
+      content: '';
+      position: absolute;
+      bottom: -8px;
+      left: 50%;
+      transform: translateX(-50%);
+      border-width: 8px 7px 0 7px;
+      border-style: solid;
+      border-color: var(--ink) transparent transparent transparent;
+    }
+
+    .bubble::before {
+      content: '';
+      position: absolute;
+      bottom: -5px;
+      left: 50%;
+      transform: translateX(-50%);
+      border-width: 6px 5.5px 0 5.5px;
+      border-style: solid;
+      border-color: #ffffff transparent transparent transparent;
+      z-index: 1;
+    }
+
+    .bubble.show {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    #scene-stage {
+      overflow: hidden;
+      min-height: 310px;
+    }
+  </style>
+</head>
+<body class="p-3 sm:p-6 flex flex-col items-center justify-center">
+  <main class="w-full max-w-3xl sketch-card p-4 sm:p-6 flex flex-col gap-4 relative">
+    <!-- Optional external media element for syncing the 10.3s master clock -->
+    <video id="master-media" playsinline preload="auto" class="hidden"></video>
+
+    <!-- Header & Clock -->
+    <header class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-gray-900 pb-3">
+      <div class="flex items-center gap-2.5">
+        <span class="px-3 py-1 rounded-full border-2 border-gray-900 text-xs sm:text-sm font-bold bg-white">
+          Sahna 1 • 0.0s–11.0s
+        </span>
+        <span id="cue-label" class="font-sketch text-xl sm:text-2xl font-bold text-gray-800">
+          Me &amp; you + Steve
+        </span>
+      </div>
+      <div id="clock-readout" class="font-mono text-sm sm:text-base font-semibold text-gray-700">
+        0.0s / 11.0s
+      </div>
+    </header>
+
+    <!-- Scrubber & Cue Markers -->
+    <div class="flex flex-col gap-1">
+      <input
+        id="scrubber"
+        type="range"
+        min="0"
+        max="11.0"
+        step="0.05"
+        value="0"
+        aria-label="Scene 1 timeline scrubber"
+        class="w-full accent-gray-900 cursor-pointer"
+      />
+      <div class="flex justify-between text-[11px] font-mono text-gray-500">
+        <span>2.3s Ш</span>
+        <span>2.7s А</span>
+        <span>3.3s А</span>
+        <span>3.9s Ш</span>
+        <span>5.5s Асад</span>
+        <span>8.0s Асад</span>
+        <span>10.3s Асад</span>
+      </div>
+    </div>
+
+    <!-- Stickman Stage -->
+    <section id="scene-stage" class="relative flex-1 flex flex-col justify-end pt-8 pb-2">
+      <div class="w-full grid grid-cols-3 gap-2 sm:gap-5 items-end">
+        <!-- Шахзода (ponytail) -->
+        <div id="slot-shahzoda" class="char-slot flex flex-col items-center">
+          <div id="bubble-shahzoda" class="bubble font-sketch text-xl sm:text-2xl font-bold mb-3 whitespace-nowrap">
+            Me!
+          </div>
+          <svg viewBox="0 0 110 135" class="w-24 sm:w-32 h-28 sm:h-36" stroke="#111827" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <!-- Ponytail -->
+            <path d="M67 22 Q86 15 87 34 Q87 45 78 51" stroke-width="3" />
+            <!-- Head -->
+            <circle cx="55" cy="28" r="13" fill="#ffffff" />
+            <circle cx="51" cy="26" r="1.8" fill="#111827" />
+            <circle cx="59" cy="26" r="1.8" fill="#111827" />
+            <path d="M51 32 Q55 36 59 32" stroke-width="2.2" />
+            <!-- Torso -->
+            <line x1="55" y1="41" x2="55" y2="82" />
+            <!-- Single clean pair of arms -->
+            <path d="M55 54 L29 40" />
+            <path d="M55 54 L81 44" />
+            <!-- Legs -->
+            <path d="M55 82 L38 118 M55 82 L72 118" />
+          </svg>
+          <span class="font-sketch text-xl sm:text-2xl font-bold mt-1">Шахзода</span>
+        </div>
+
+        <!-- Асад (curly ink hair) -->
+        <div id="slot-asad" class="char-slot char-hidden flex flex-col items-center">
+          <div id="bubble-asad" class="bubble font-sketch text-xl sm:text-2xl font-bold mb-3 whitespace-nowrap">
+            Steve!
+          </div>
+          <svg viewBox="0 0 110 135" class="w-24 sm:w-32 h-28 sm:h-36" stroke="#111827" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <!-- Curly ink hair -->
+            <path d="M40 20 C36 12, 46 6, 50 13 C53 6, 63 6, 64 14 C70 8, 77 15, 71 22" stroke-width="2.7" fill="#ffffff" />
+            <circle cx="46" cy="14" r="4.2" fill="#ffffff" stroke-width="2.4" />
+            <circle cx="55" cy="11" r="4.8" fill="#ffffff" stroke-width="2.4" />
+            <circle cx="64" cy="14" r="4.2" fill="#ffffff" stroke-width="2.4" />
+            <!-- Head -->
+            <circle cx="55" cy="28" r="13" fill="#ffffff" />
+            <circle cx="50" cy="26" r="1.9" fill="#111827" />
+            <circle cx="60" cy="26" r="1.9" fill="#111827" />
+            <path d="M48 32 Q55 39 62 32 Z" fill="#ffffff" stroke-width="2.2" />
+            <!-- Torso -->
+            <line x1="55" y1="41" x2="55" y2="82" />
+            <!-- Single clean pair of arms -->
+            <path d="M55 54 L29 45" />
+            <path d="M55 54 L83 37" />
+            <!-- Legs -->
+            <path d="M55 82 L38 118 M55 82 L72 118" />
+          </svg>
+          <span class="font-sketch text-xl sm:text-2xl font-bold mt-1">Асад</span>
+        </div>
+
+        <!-- Абдулатиф (eyebrow motion ONLY on Абдулатиф) -->
+        <div id="slot-abdulatif" class="char-slot flex flex-col items-center">
+          <div id="bubble-abdulatif" class="bubble font-sketch text-xl sm:text-2xl font-bold mb-3 whitespace-nowrap">
+            You!
+          </div>
+          <svg viewBox="0 0 110 135" class="w-24 sm:w-32 h-28 sm:h-36" stroke="#111827" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <!-- Head -->
+            <circle cx="55" cy="28" r="13" fill="#ffffff" />
+            <circle cx="51" cy="26" r="1.8" fill="#111827" />
+            <circle cx="59" cy="26" r="1.8" fill="#111827" />
+            <path class="abdulatif-brow" d="M45 19 L53 24 M65 19 L57 24" stroke-width="2.8" />
+            <path d="M51 32 Q55 36 59 32" stroke-width="2.2" />
+            <!-- Torso -->
+            <line x1="55" y1="41" x2="55" y2="82" />
+            <!-- Single clean pair of arms -->
+            <path d="M55 54 L29 43" />
+            <path d="M55 54 L81 43" />
+            <!-- Legs -->
+            <path d="M55 82 L38 118 M55 82 L72 118" />
+          </svg>
+          <span class="font-sketch text-xl sm:text-2xl font-bold mt-1">Абдулатиф</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Controls -->
+    <footer class="flex flex-wrap items-center justify-center gap-2 border-t-2 border-gray-900 pt-3">
+      <button id="btn-play" type="button" class="px-4 py-2 rounded-xl border-2 border-gray-900 bg-gray-900 text-white font-semibold text-sm hover:bg-gray-800 transition">
+        Play
+      </button>
+      <button id="btn-replay" type="button" class="px-4 py-2 rounded-xl border-2 border-gray-900 bg-white text-gray-900 font-semibold text-sm hover:bg-gray-100 transition">
+        Replay
+      </button>
+      <label class="px-3.5 py-2 rounded-xl border-2 border-gray-900 bg-white text-gray-900 font-semibold text-sm hover:bg-gray-100 transition cursor-pointer">
+        Load MP4 / Audio
+        <input id="input-media" type="file" accept="video/*,audio/*" class="hidden" />
+      </label>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      const DURATION = 11.0;
+      const CUES = [
+        { t: 2.3,  target: 'shahzoda',  mode: 'zoom',    text: 'Me!',   label: '2.3s • Шахзода zoom' },
+        { t: 2.7,  target: 'abdulatif', mode: 'zoom',    text: 'You!',  label: '2.7s • Абдулатиф zoom' },
+        { t: 3.3,  target: 'abdulatif', mode: 'zoom',    text: 'You!',  label: '3.3s • Абдулатиф zoom' },
+        { t: 3.9,  target: 'shahzoda',  mode: 'zoom',    text: 'Me!',   label: '3.9s • Шахзода zoom' },
+        { t: 5.5,  target: 'asad',      mode: 'stutter', text: 'Steve!', label: '5.5s • Асад stutter zoom' },
+        { t: 8.0,  target: 'asad',      mode: 'stutter', text: 'Steve!', label: '8.0s • Асад stutter zoom' },
+        { t: 10.3, target: 'asad',      mode: 'stutter', text: 'Steve!', label: '10.3s • Асад stutter zoom' }
+      ];
+
+      const mediaEl = document.getElementById('master-media');
+      const btnPlay = document.getElementById('btn-play');
+      const btnReplay = document.getElementById('btn-replay');
+      const inputMedia = document.getElementById('input-media');
+      const scrubber = document.getElementById('scrubber');
+      const clockReadout = document.getElementById('clock-readout');
+      const cueLabel = document.getElementById('cue-label');
+
+      const slotShahzoda = document.getElementById('slot-shahzoda');
+      const slotAsad = document.getElementById('slot-asad');
+      const slotAbdulatif = document.getElementById('slot-abdulatif');
+
+      const bubbleShahzoda = document.getElementById('bubble-shahzoda');
+      const bubbleAsad = document.getElementById('bubble-asad');
+      const bubbleAbdulatif = document.getElementById('bubble-abdulatif');
+
+      const fired = new Set();
+      let currentTime = 0;
+      let isPlaying = false;
+      let useMediaClock = false;
+      let rafId = null;
+      let lastTs = null;
+
+      function hideBubbles() {
+        bubbleShahzoda.classList.remove('show');
+        bubbleAsad.classList.remove('show');
+        bubbleAbdulatif.classList.remove('show');
+      }
+
+      function triggerSlot(slot, mode) {
+        slot.classList.remove('is-zooming', 'is-stutter');
+        void slot.offsetWidth;
+        slot.classList.add(mode === 'stutter' ? 'is-stutter' : 'is-zooming');
+      }
+
+      function resetState() {
+        fired.clear();
+        hideBubbles();
+        slotAsad.classList.add('char-hidden');
+        slotAsad.classList.remove('char-visible', 'is-zooming', 'is-stutter');
+        slotShahzoda.classList.remove('is-zooming', 'is-stutter');
+        slotAbdulatif.classList.remove('is-zooming', 'is-stutter', 'is-brow-active');
+        cueLabel.textContent = 'Me & you + Steve';
+      }
+
+      function applyTime(t) {
+        const clamped = Math.max(0, Math.min(DURATION, t));
+        clockReadout.textContent = `${clamped.toFixed(1)}s / 11.0s`;
+        scrubber.value = clamped.toFixed(2);
+
+        if (clamped >= 4.5) {
+          slotAsad.classList.remove('char-hidden');
+          slotAsad.classList.add('char-visible');
+        } else {
+          slotAsad.classList.add('char-hidden');
+          slotAsad.classList.remove('char-visible');
+        }
+
+        CUES.forEach((cue, idx) => {
+          if (clamped >= cue.t && !fired.has(idx)) {
+            fired.add(idx);
+            cueLabel.textContent = cue.label;
+            hideBubbles();
+
+            if (cue.target === 'shahzoda') {
+              triggerSlot(slotShahzoda, cue.mode);
+              bubbleShahzoda.textContent = cue.text;
+              bubbleShahzoda.classList.add('show');
+              slotAbdulatif.classList.remove('is-brow-active');
+            } else if (cue.target === 'abdulatif') {
+              triggerSlot(slotAbdulatif, cue.mode);
+              slotAbdulatif.classList.add('is-brow-active');
+              bubbleAbdulatif.textContent = cue.text;
+              bubbleAbdulatif.classList.add('show');
+            } else if (cue.target === 'asad') {
+              slotAsad.classList.remove('char-hidden');
+              slotAsad.classList.add('char-visible');
+              triggerSlot(slotAsad, cue.mode);
+              bubbleAsad.textContent = cue.text;
+              bubbleAsad.classList.add('show');
+              slotAbdulatif.classList.remove('is-brow-active');
+            }
+          }
+        });
+      }
+
+      function tick(ts) {
+        if (!isPlaying) return;
+        if (lastTs === null) lastTs = ts;
+        const dt = (ts - lastTs) / 1000;
+        lastTs = ts;
+
+        if (useMediaClock && !mediaEl.paused && !mediaEl.ended) {
+          currentTime = Math.min(DURATION, mediaEl.currentTime);
+        } else {
+          currentTime += dt;
+        }
+
+        if (currentTime >= DURATION) {
+          currentTime = DURATION;
+          applyTime(currentTime);
+          isPlaying = false;
+          btnPlay.textContent = 'Play';
+          if (!mediaEl.paused) mediaEl.pause();
+          return;
+        }
+
+        applyTime(currentTime);
+        rafId = requestAnimationFrame(tick);
+      }
+
+      function startPlayback(fromStart) {
+        if (fromStart) {
+          currentTime = 0;
+          resetState();
+          if (mediaEl.readyState >= 1) {
+            try { mediaEl.currentTime = 0; } catch (_e) {}
+          }
+        }
+        isPlaying = true;
+        lastTs = null;
+        btnPlay.textContent = 'Pause';
+        if (useMediaClock) {
+          mediaEl.play().catch(() => {
+            useMediaClock = false;
+          });
+        }
+        cancelAnimationFrame(rafId);
+        rafId = requestAnimationFrame(tick);
+      }
+
+      function pausePlayback() {
+        isPlaying = false;
+        btnPlay.textContent = 'Play';
+        cancelAnimationFrame(rafId);
+        if (!mediaEl.paused) mediaEl.pause();
+      }
+
+      btnPlay.addEventListener('click', () => {
+        if (isPlaying) pausePlayback();
+        else startPlayback(currentTime >= DURATION);
+      });
+
+      btnReplay.addEventListener('click', () => startPlayback(true));
+
+      scrubber.addEventListener('input', (e) => {
+        pausePlayback();
+        currentTime = parseFloat(e.target.value) || 0;
+        resetState();
+        for (let t = 0; t <= currentTime; t += 0.1) {
+          applyTime(Math.min(t, currentTime));
+        }
+        applyTime(currentTime);
+        if (mediaEl.readyState >= 1) {
+          try { mediaEl.currentTime = Math.min(currentTime, mediaEl.duration || currentTime); } catch (_e) {}
+        }
+      });
+
+      inputMedia.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const url = URL.createObjectURL(file);
+        mediaEl.src = url;
+        mediaEl.load();
+        useMediaClock = true;
+        startPlayback(true);
+      });
+
+      applyTime(0);
+    })();
+  </script>
+</body>
+</html>
